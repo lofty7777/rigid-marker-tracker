@@ -14,6 +14,7 @@ from .geometry import (
     slerp,
 )
 from .models import PoseEstimate
+from .profiling import measure
 
 
 @dataclass(frozen=True)
@@ -47,32 +48,33 @@ class PoseStabilizer:
         self._last_timestamp_s = None
 
     def update(self, estimate: PoseEstimate, timestamp_s: float) -> PoseEstimate:
-        alpha_pos = self.settings.position_alpha
-        alpha_rot = self.settings.rotation_alpha
-        if (
-            self._position is None
-            or self._quaternion is None
-            or self._last_timestamp_s is None
-            or timestamp_s - self._last_timestamp_s > self.settings.reset_gap_s
-        ):
-            position = estimate.translation_m.copy()
-            quaternion = normalize_quaternion(estimate.quaternion_xyzw)
-            rvec = estimate.rotation_vector.copy()
-        else:
-            position = alpha_pos * estimate.translation_m + (1.0 - alpha_pos) * self._position
-            quaternion = slerp(self._quaternion, estimate.quaternion_xyzw, alpha_rot)
+        with measure("filter.update"):
+            alpha_pos = self.settings.position_alpha
+            alpha_rot = self.settings.rotation_alpha
+            if (
+                self._position is None
+                or self._quaternion is None
+                or self._last_timestamp_s is None
+                or timestamp_s - self._last_timestamp_s > self.settings.reset_gap_s
+            ):
+                position = estimate.translation_m.copy()
+                quaternion = normalize_quaternion(estimate.quaternion_xyzw)
+                rvec = estimate.rotation_vector.copy()
+            else:
+                position = alpha_pos * estimate.translation_m + (1.0 - alpha_pos) * self._position
+                quaternion = slerp(self._quaternion, estimate.quaternion_xyzw, alpha_rot)
+                rotation = matrix_from_quaternion(quaternion)
+                rvec, _ = cv2.Rodrigues(rotation)
+            self._position = position.copy()
+            self._quaternion = quaternion.copy()
+            self._last_timestamp_s = timestamp_s
             rotation = matrix_from_quaternion(quaternion)
-            rvec, _ = cv2.Rodrigues(rotation)
-        self._position = position.copy()
-        self._quaternion = quaternion.copy()
-        self._last_timestamp_s = timestamp_s
-        rotation = matrix_from_quaternion(quaternion)
-        return replace(
-            estimate,
-            rotation_vector=np.asarray(rvec, dtype=np.float64),
-            translation_vector_m=position.reshape(3, 1).copy(),
-            rotation_matrix=rotation,
-            translation_m=position.copy(),
-            quaternion_xyzw=quaternion,
-            euler_xyz_deg=euler_xyz_deg_from_matrix(rotation),
-        )
+            return replace(
+                estimate,
+                rotation_vector=np.asarray(rvec, dtype=np.float64),
+                translation_vector_m=position.reshape(3, 1).copy(),
+                rotation_matrix=rotation,
+                translation_m=position.copy(),
+                quaternion_xyzw=quaternion,
+                euler_xyz_deg=euler_xyz_deg_from_matrix(rotation),
+            )

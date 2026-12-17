@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 
 from .models import MarkerDetection
+from .profiling import measure
 
 
 @dataclass
@@ -43,21 +44,24 @@ class MarkerDetector:
 
     def detect(self, frame: np.ndarray, ids_of_interest: Iterable[int] | None = None) -> DetectionFrame:
         if frame.ndim == 3:
-            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            with measure("preprocess.grayscale"):
+                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         elif frame.ndim == 2:
             gray = frame
         else:
             raise ValueError("frame must be grayscale or BGR")
-        raw_corners, ids, _ = self.detector.detectMarkers(gray)
+        with measure("detect.aruco_including_refinement"):
+            raw_corners, ids, _ = self.detector.detectMarkers(gray)
         if ids is None:
             return DetectionFrame([], None, [])
-        wanted = None if ids_of_interest is None else set(int(value) for value in ids_of_interest)
-        detections: list[MarkerDetection] = []
-        for marker_corners, marker_id_array in zip(raw_corners, ids.reshape(-1)):
-            marker_id = int(marker_id_array)
-            if wanted is not None and marker_id not in wanted:
-                continue
-            corners = np.asarray(marker_corners, dtype=np.float32).reshape(4, 2).copy()
-            detections.append(MarkerDetection(marker_id, corners))
-        detections.sort(key=lambda item: item.marker_id)
+        with measure("detect.route_ids"):
+            wanted = None if ids_of_interest is None else set(int(value) for value in ids_of_interest)
+            detections: list[MarkerDetection] = []
+            for marker_corners, marker_id_array in zip(raw_corners, ids.reshape(-1)):
+                marker_id = int(marker_id_array)
+                if wanted is not None and marker_id not in wanted:
+                    continue
+                corners = np.asarray(marker_corners, dtype=np.float32).reshape(4, 2).copy()
+                detections.append(MarkerDetection(marker_id, corners))
+            detections.sort(key=lambda item: item.marker_id)
         return DetectionFrame(detections, ids, raw_corners)

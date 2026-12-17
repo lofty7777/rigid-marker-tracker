@@ -16,6 +16,7 @@ from .logging_io import CsvPoseLogger
 from .markers import MarkerDetector
 from .models import PoseResult
 from .pose import RigidPoseEstimator, SolverSettings
+from .profiling import measure
 from .targets import TargetDefinition, load_target
 from .visualization import draw_result
 
@@ -60,8 +61,10 @@ class TrackingApplication:
         estimator: RigidPoseEstimator,
         filter_enabled: bool,
     ) -> tuple[PoseResult, object]:
-        detection_frame = self.detector.detect(packet.frame, self.target.marker_ids)
-        result = estimator.estimate(detection_frame.detections, packet.timestamp_s)
+        with measure("detect.total"):
+            detection_frame = self.detector.detect(packet.frame, self.target.marker_ids)
+        with measure("pnp.total"):
+            result = estimator.estimate(detection_frame.detections, packet.timestamp_s)
         if result.valid and result.raw is not None:
             if filter_enabled:
                 result.filtered = self.stabilizer.update(result.raw, packet.timestamp_s)
@@ -133,20 +136,23 @@ class TrackingApplication:
                     processed += 1
                     fps = self._update_fps()
                     if logger is not None:
-                        logger.write(result, options.filter_enabled)
+                        with measure("csv.write"):
+                            logger.write(result, options.filter_enabled)
                     if options.display:
-                        display = draw_result(
-                            packet.frame,
-                            detection_frame,
-                            result,
-                            calibration,
-                            self.target.name,
-                            len(self.target.markers),
-                            fps,
-                            options.filter_enabled,
-                        )
-                        cv2.imshow(options.window_name, display)
-                        key = cv2.waitKey(1) & 0xFF
+                        with measure("hud.draw"):
+                            display = draw_result(
+                                packet.frame,
+                                detection_frame,
+                                result,
+                                calibration,
+                                self.target.name,
+                                len(self.target.markers),
+                                fps,
+                                options.filter_enabled,
+                            )
+                        with measure("hud.present"):
+                            cv2.imshow(options.window_name, display)
+                            key = cv2.waitKey(1) & 0xFF
                         if key in (ord("q"), 27):
                             break
                         if key == ord("f"):

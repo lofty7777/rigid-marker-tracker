@@ -70,6 +70,12 @@ class FramePacket:
     frame_id: int
     timestamp_s: float
     frame: np.ndarray
+    # Audit metadata. Defaults preserve existing construction in tests and
+    # callers. On HTTP MJPEG timestamp_s is the PC-side decode completion
+    # time, not the phone sensor exposure timestamp.
+    source_read_s: float = 0.0
+    jpeg_decode_s: float = 0.0
+    arrival_interval_s: float = 0.0
 
 
 class FrameGrabber:
@@ -164,9 +170,12 @@ class FrameGrabber:
     def _reader(self) -> None:
         frame_id = 0
         failures = 0
+        previous_arrival_s: float | None = None
         while self._running:
+            read_start_s = time.perf_counter()
             try:
                 ok, frame = self.cap.read()
+                read_s = time.perf_counter() - read_start_s
             except cv2.error as error:
                 with self._condition:
                     self._reader_error = f"capture backend stopped: {error}"
@@ -183,7 +192,10 @@ class FrameGrabber:
                 continue
             failures = 0
             frame_id += 1
-            packet = FramePacket(frame_id, time.perf_counter(), frame)
+            arrival_s = time.perf_counter()
+            interval_s = 0.0 if previous_arrival_s is None else arrival_s - previous_arrival_s
+            previous_arrival_s = arrival_s
+            packet = FramePacket(frame_id, arrival_s, frame, read_s, 0.0, interval_s)
             with self._condition:
                 self._latest = packet
                 self._condition.notify_all()
@@ -197,6 +209,7 @@ class FrameGrabber:
         frame_id = 0
         received_frame = False
         retry_delay_s = 0.20
+        previous_arrival_s: float | None = None
         while self._running:
             connection: http.client.HTTPConnection | None = None
             try:
@@ -215,8 +228,12 @@ class FrameGrabber:
                 if response.status != 200:
                     raise RuntimeError(f"MJPEG server returned HTTP {response.status} {response.reason}")
                 buffer = bytearray()
+                pending_transport_read_s = 0.0
+                pending_jpeg_decode_s = 0.0
                 while self._running:
+                    read_start_s = time.perf_counter()
                     chunk = response.read(4096)
+                    pending_transport_read_s += time.perf_counter() - read_start_s
                     if not chunk:
                         raise RuntimeError("MJPEG server closed the stream")
                     buffer.extend(chunk)
@@ -236,13 +253,23 @@ class FrameGrabber:
                             break
                         jpeg = bytes(buffer[: end + 2])
                         del buffer[: end + 2]
+                        decode_start_s = time.perf_counter()
                         frame = cv2.imdecode(np.frombuffer(jpeg, dtype=np.uint8), cv2.IMREAD_COLOR)
+                        pending_jpeg_decode_s += time.perf_counter() - decode_start_s
                         if frame is None:
                             continue
                         frame_id += 1
                         received_frame = True
                         retry_delay_s = 0.20
-                        packet = FramePacket(frame_id, time.perf_counter(), frame)
+                        arrival_s = time.perf_counter()
+                        interval_s = 0.0 if previous_arrival_s is None else arrival_s - previous_arrival_s
+                        previous_arrival_s = arrival_s
+                        packet = FramePacket(
+                            frame_id, arrival_s, frame,
+                            pending_transport_read_s, pending_jpeg_decode_s, interval_s,
+                        )
+                        pending_transport_read_s = 0.0
+                        pending_jpeg_decode_s = 0.0
                         with self._condition:
                             self._latest = packet
                             self.width = int(frame.shape[1])

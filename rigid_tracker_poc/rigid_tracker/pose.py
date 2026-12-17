@@ -16,6 +16,7 @@ from .geometry import (
     transform_points,
 )
 from .models import MarkerDetection, PoseEstimate, PoseResult
+from .profiling import measure
 from .targets import TargetDefinition
 
 
@@ -78,12 +79,13 @@ class RigidPoseEstimator:
                 missing_ids,
             )
 
-        object_points = np.vstack([self._marker_corners[marker_id] for marker_id in visible_ids]).astype(
-            np.float64
-        )
-        image_points = np.vstack(
-            [np.asarray(detections_by_id[marker_id].corners, dtype=np.float64).reshape(4, 2) for marker_id in visible_ids]
-        )
+        with measure("pose.prepare"):
+            object_points = np.vstack([self._marker_corners[marker_id] for marker_id in visible_ids]).astype(
+                np.float64
+            )
+            image_points = np.vstack(
+                [np.asarray(detections_by_id[marker_id].corners, dtype=np.float64).reshape(4, 2) for marker_id in visible_ids]
+            )
         if object_points.shape != (len(visible_ids) * 4, 3) or image_points.shape != (len(visible_ids) * 4, 2):
             return PoseResult(timestamp_s, False, "invalid detection corner shape", visible_ids, missing_ids)
 
@@ -96,14 +98,16 @@ class RigidPoseEstimator:
             solver_flags.insert(0, cv2.SOLVEPNP_IPPE)
         errors_seen: list[str] = []
         for priority, candidate_flag in enumerate(solver_flags):
+            solver_stage = "pose.sqpnp_generate" if candidate_flag == cv2.SOLVEPNP_SQPNP else "pose.ippe_generate"
             try:
-                ok, rvec_candidates, tvec_candidates, _ = cv2.solvePnPGeneric(
-                    object_points,
-                    image_points,
-                    self.camera_matrix,
-                    self.distortion,
-                    flags=candidate_flag,
-                )
+                with measure(solver_stage):
+                    ok, rvec_candidates, tvec_candidates, _ = cv2.solvePnPGeneric(
+                        object_points,
+                        image_points,
+                        self.camera_matrix,
+                        self.distortion,
+                        flags=candidate_flag,
+                    )
             except cv2.error as error:
                 errors_seen.append(str(error))
                 continue
@@ -125,63 +129,67 @@ class RigidPoseEstimator:
             rvec = initial_rvec.copy()
             tvec = initial_tvec.copy()
             try:
-                rvec, tvec = cv2.solvePnPRefineLM(
-                    object_points,
-                    image_points,
-                    self.camera_matrix,
-                    self.distortion,
-                    rvec,
-                    tvec,
-                )
+                lm_stage = "pose.lm_sqpnp" if solver_priority == 0 else "pose.lm_ippe"
+                with measure(lm_stage):
+                    rvec, tvec = cv2.solvePnPRefineLM(
+                        object_points,
+                        image_points,
+                        self.camera_matrix,
+                        self.distortion,
+                        rvec,
+                        tvec,
+                    )
             except cv2.error:
                 continue
             if not np.all(np.isfinite(rvec)) or not np.all(np.isfinite(tvec)):
                 continue
-            rotation, _ = cv2.Rodrigues(rvec)
-            translation = tvec.reshape(3)
-            camera_points = transform_points(object_points, rotation, translation)
-            if np.any(camera_points[:, 2] <= 1e-6):
-                continue
-            try:
-                projected, _ = cv2.projectPoints(
-                    object_points, rvec, tvec, self.camera_matrix, self.distortion
-                )
-            except cv2.error:
-                continue
-            projected = projected.reshape(-1, 2)
-            errors = np.linalg.norm(projected - image_points, axis=1)
-            rmse = float(np.sqrt(np.mean(errors * errors)))
-            maximum = float(np.max(errors))
-            score = rmse + (0.001 if solver_priority else 0.0)
-            if (
-                self._previous_rotation is not None
-                and self._previous_translation_m is not None
-                and self._previous_timestamp_s is not None
-                and 0.0 <= timestamp_s - self._previous_timestamp_s <= self.settings.prior_max_gap_s
-            ):
-                angle_delta = rotation_angle_deg(self._previous_rotation, rotation)
-                translation_delta_mm = float(
-                    np.linalg.norm(translation - self._previous_translation_m) * 1000.0
-                )
-                score += (
-                    self.settings.prior_rotation_weight_px_per_deg * angle_delta
-                    + self.settings.prior_translation_weight_px_per_mm * translation_delta_mm
-                )
+            with measure("pose.candidate_judgement"):
+                rotation, _ = cv2.Rodrigues(rvec)
+                translation = tvec.reshape(3)
+                camera_points = transform_points(object_points, rotation, translation)
+                if np.any(camera_points[:, 2] <= 1e-6):
+                    continue
+                try:
+                    projected, _ = cv2.projectPoints(
+                        object_points, rvec, tvec, self.camera_matrix, self.distortion
+                    )
+                except cv2.error:
+                    continue
+                projected = projected.reshape(-1, 2)
+                errors = np.linalg.norm(projected - image_points, axis=1)
+                rmse = float(np.sqrt(np.mean(errors * errors)))
+                maximum = float(np.max(errors))
+                score = rmse + (0.001 if solver_priority else 0.0)
+                if (
+                    self._previous_rotation is not None
+                    and self._previous_translation_m is not None
+                    and self._previous_timestamp_s is not None
+                    and 0.0 <= timestamp_s - self._previous_timestamp_s <= self.settings.prior_max_gap_s
+                ):
+                    angle_delta = rotation_angle_deg(self._previous_rotation, rotation)
+                    translation_delta_mm = float(
+                        np.linalg.norm(translation - self._previous_translation_m) * 1000.0
+                    )
+                    score += (
+                        self.settings.prior_rotation_weight_px_per_deg * angle_delta
+                        + self.settings.prior_translation_weight_px_per_mm * translation_delta_mm
+                    )
             candidates.append((score, rmse, rvec, tvec, rotation, projected, errors))
 
         # IPPE and SQPnP often converge to the same refined basin. Keep one
         # candidate in that case so candidate_count reports useful ambiguity.
-        deduplicated: list[tuple[float, float, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = []
-        for candidate in sorted(candidates, key=lambda item: item[0]):
-            duplicate = False
-            for accepted in deduplicated:
-                angle = rotation_angle_deg(candidate[4], accepted[4])
-                trans_mm = float(np.linalg.norm(candidate[3] - accepted[3]) * 1000.0)
-                if angle < 0.05 and trans_mm < 0.05:
-                    duplicate = True
-                    break
-            if not duplicate:
-                deduplicated.append(candidate)
+        with measure("pose.candidate_dedup"):
+            deduplicated: list[tuple[float, float, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = []
+            for candidate in sorted(candidates, key=lambda item: item[0]):
+                duplicate = False
+                for accepted in deduplicated:
+                    angle = rotation_angle_deg(candidate[4], accepted[4])
+                    trans_mm = float(np.linalg.norm(candidate[3] - accepted[3]) * 1000.0)
+                    if angle < 0.05 and trans_mm < 0.05:
+                        duplicate = True
+                        break
+                if not duplicate:
+                    deduplicated.append(candidate)
         candidates = deduplicated
 
         if not candidates:
@@ -199,23 +207,24 @@ class RigidPoseEstimator:
                 missing_ids,
             )
 
-        translation = tvec.reshape(3).copy()
-        quaternion = quaternion_from_matrix(rotation)
-        euler = euler_xyz_deg_from_matrix(rotation)
-        raw = PoseEstimate(
-            rotation_vector=rvec.reshape(3, 1).copy(),
-            translation_vector_m=tvec.reshape(3, 1).copy(),
-            rotation_matrix=np.asarray(rotation, dtype=np.float64),
-            translation_m=translation,
-            quaternion_xyzw=quaternion,
-            euler_xyz_deg=euler,
-            reprojection_rmse_px=rmse,
-            reprojection_max_px=maximum,
-            projected_points_px=projected,
-            used_marker_ids=visible_ids,
-            used_corner_count=int(len(image_points)),
-            candidate_count=len(candidates),
-        )
+        with measure("pose.result_fields"):
+            translation = tvec.reshape(3).copy()
+            quaternion = quaternion_from_matrix(rotation)
+            euler = euler_xyz_deg_from_matrix(rotation)
+            raw = PoseEstimate(
+                rotation_vector=rvec.reshape(3, 1).copy(),
+                translation_vector_m=tvec.reshape(3, 1).copy(),
+                rotation_matrix=np.asarray(rotation, dtype=np.float64),
+                translation_m=translation,
+                quaternion_xyzw=quaternion,
+                euler_xyz_deg=euler,
+                reprojection_rmse_px=rmse,
+                reprojection_max_px=maximum,
+                projected_points_px=projected,
+                used_marker_ids=visible_ids,
+                used_corner_count=int(len(image_points)),
+                candidate_count=len(candidates),
+            )
         self._previous_rotation = np.asarray(rotation, dtype=np.float64).copy()
         self._previous_translation_m = translation.copy()
         self._previous_timestamp_s = timestamp_s

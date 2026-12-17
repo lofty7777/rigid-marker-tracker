@@ -1,0 +1,60 @@
+{
+  "generated_utc": "2026-12-17T21:46:25.079477+00:00",
+  "argv": [
+    "tools\\profile_single_camera.py",
+    "--url",
+    "http://192.168.31.35:8080/video",
+    "--target",
+    "configs\\demo_target.json",
+    "--seconds",
+    "15",
+    "--warmup",
+    "2",
+    "--name",
+    "redmi_640_empty_scene_audit",
+    "--ablation-frames",
+    "0"
+  ],
+  "source": "http://192.168.31.35:8080/video",
+  "filter_enabled": false,
+  "seconds_requested": 15.0,
+  "warmup_seconds": 2.0,
+  "require_marker": false,
+  "hud_enabled": true,
+  "csv_enabled": true,
+  "calibration": {
+    "source": "approximate pinhole (not calibrated)",
+    "calibrated": false,
+    "rms_px": null,
+    "image_size": [
+      640,
+      480
+    ]
+  },
+  "target": {
+    "name": "demo_rigid_board",
+    "ids": [
+      10,
+      11,
+      12,
+      13
+    ],
+    "marker_size_m": 0.04,
+    "min_visible_markers": 2,
+    "max_reproj_error_px": 4.0
+  },
+  "filter_settings": {
+    "position_alpha": 0.35,
+    "rotation_alpha": 0.25,
+    "reset_gap_s": 0.5
+  },
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "opencv": "4.11.0",
+  "numpy": "1.26.4",
+  "files": {
+    "frames_csv": "C:\\Users\\str09\\.codex\\worktrees\\rigid-tracker-poc\\single-camera-audit\\rigid_tracker_poc\\audit\\runs\\redmi_640_empty_scene_audit_frames.csv",
+    "summary_json": "C:\\Users\\str09\\.codex\\worktrees\\rigid-tracker-poc\\single-camera-audit\\rigid_tracker_poc\\audit\\runs\\redmi_640_empty_scene_audit_summary.json",
+    "poses_csv": "C:\\Users\\str09\\.codex\\worktrees\\rigid-tracker-poc\\single-camera-audit\\rigid_tracker_poc\\audit\\runs\\redmi_640_empty_scene_audit_poses.csv"
+  }
+}
