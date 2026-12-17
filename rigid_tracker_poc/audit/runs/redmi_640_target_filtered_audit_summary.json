@@ -1,0 +1,298 @@
+{
+  "name": "redmi_640_target_filtered_audit",
+  "measurement_wall_s": 30.020131900000706,
+  "processed_frames": 720,
+  "valid_frames": 720,
+  "valid_percent": 100.0,
+  "processed_fps": 23.983905280575502,
+  "source_arrival_fps": 23.98130309544705,
+  "decoded_frames_skipped_between_processed": 0,
+  "camera": {
+    "source_read_ms_per_decoded_frame": {
+      "n": 720,
+      "mean": 40.597523333387166,
+      "p50": 40.308749999894644,
+      "p95": 59.721005000483274,
+      "max": 80.7520000016666
+    },
+    "jpeg_decode_ms": {
+      "n": 720,
+      "mean": 0.9503998610802632,
+      "p50": 0.915250000616652,
+      "p95": 1.3061050000942487,
+      "max": 1.7440999999962514
+    },
+    "arrival_interval_ms": {
+      "n": 720,
+      "mean": 41.696435833331535,
+      "p50": 41.370549999555806,
+      "p95": 60.59698000035495,
+      "max": 81.8115999991278
+    },
+    "acquire_wait_ms": {
+      "n": 720,
+      "mean": 34.089891111117744,
+      "p50": 33.870300000671705,
+      "p95": 53.29027499883523,
+      "max": 73.6068999995041
+    },
+    "frame_age_at_processing_ms": {
+      "n": 720,
+      "mean": 0.11619541668955612,
+      "p50": 0.08900000011635711,
+      "p95": 0.21324500075934336,
+      "max": 6.762200000594021
+    }
+  },
+  "processing": {
+    "total_ms": {
+      "n": 720,
+      "mean": 7.483625972222222,
+      "p50": 7.3559,
+      "p95": 9.057609999999999,
+      "max": 12.3443
+    },
+    "processed_start_interval_ms": {
+      "n": 719,
+      "mean": 41.69913727399165,
+      "p50": 41.386499999997994,
+      "p95": 60.61638000000081,
+      "max": 81.8224999999999
+    }
+  },
+  "cpu": {
+    "process_percent_of_one_core_overall": 48.76935600672579,
+    "process_percent_of_one_core_per_frame": {
+      "n": 720,
+      "mean": 249.53977587990053,
+      "p50": 0.0,
+      "p95": 1350.973319311805,
+      "max": 2383.544356679807
+    },
+    "system_busy_percent_overall": 37.05775234131114,
+    "system_busy_percent_per_frame": {
+      "n": 358,
+      "mean": 56.303316484880725,
+      "p50": 50.0,
+      "p95": 100.0,
+      "max": 100.0
+    },
+    "process_cpu_seconds_overall": 14.640625,
+    "logical_cpu_count": 12
+  },
+  "stages": {
+    "csv.write": {
+      "n": 720,
+      "mean": 0.09749819444444445,
+      "p50": 0.0893,
+      "p95": 0.14436499999999997,
+      "max": 0.3268,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.09749819444444445
+    },
+    "detect.aruco_including_refinement": {
+      "n": 720,
+      "mean": 3.117249722222222,
+      "p50": 3.0806500000000003,
+      "p95": 3.9969649999999994,
+      "max": 5.0731,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 3.117249722222222
+    },
+    "detect.route_ids": {
+      "n": 720,
+      "mean": 0.04908777777777778,
+      "p50": 0.0435,
+      "p95": 0.06961999999999997,
+      "max": 0.5663,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.04908777777777778
+    },
+    "detect.total": {
+      "n": 720,
+      "mean": 3.369624166666666,
+      "p50": 3.3422,
+      "p95": 4.329549999999999,
+      "max": 5.4044,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 3.369624166666666
+    },
+    "filter.update": {
+      "n": 720,
+      "mean": 0.12282694444444445,
+      "p50": 0.1116,
+      "p95": 0.17522499999999996,
+      "max": 0.3968,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.12282694444444445
+    },
+    "hud.draw": {
+      "n": 720,
+      "mean": 1.294837638888889,
+      "p50": 1.24285,
+      "p95": 1.71789,
+      "max": 2.3586,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 1.294837638888889
+    },
+    "pnp.total": {
+      "n": 720,
+      "mean": 1.6346368055555556,
+      "p50": 1.5857999999999999,
+      "p95": 2.08229,
+      "max": 4.9301,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 1.6346368055555556
+    },
+    "pose.candidate_dedup": {
+      "n": 720,
+      "mean": 0.04378694444444444,
+      "p50": 0.03635,
+      "p95": 0.06943499999999997,
+      "max": 0.326,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.04378694444444444
+    },
+    "pose.candidate_judgement": {
+      "n": 720,
+      "mean": 0.43215499999999996,
+      "p50": 0.40355,
+      "p95": 0.63228,
+      "max": 1.8087,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 2160,
+      "calls_per_active_frame_mean": 3.0,
+      "mean_ms_per_call": 0.14405166666666666
+    },
+    "pose.ippe_generate": {
+      "n": 720,
+      "mean": 0.12646291666666665,
+      "p50": 0.1196,
+      "p95": 0.16863999999999996,
+      "max": 0.354,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.12646291666666665
+    },
+    "pose.lm_ippe": {
+      "n": 720,
+      "mean": 0.31100333333333335,
+      "p50": 0.29755,
+      "p95": 0.4324,
+      "max": 1.1133,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 1440,
+      "calls_per_active_frame_mean": 2.0,
+      "mean_ms_per_call": 0.15550166666666668
+    },
+    "pose.lm_sqpnp": {
+      "n": 720,
+      "mean": 0.10791777777777778,
+      "p50": 0.097,
+      "p95": 0.1611999999999999,
+      "max": 0.3506,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.10791777777777778
+    },
+    "pose.prepare": {
+      "n": 720,
+      "mean": 0.05231902777777778,
+      "p50": 0.04845,
+      "p95": 0.07193499999999997,
+      "max": 0.251,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.05231902777777778
+    },
+    "pose.result_fields": {
+      "n": 720,
+      "mean": 0.049218888888888895,
+      "p50": 0.044,
+      "p95": 0.07203499999999996,
+      "max": 0.3032,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.049218888888888895
+    },
+    "pose.sqpnp_generate": {
+      "n": 720,
+      "mean": 0.14341361111111112,
+      "p50": 0.144,
+      "p95": 0.18412,
+      "max": 0.5388,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.14341361111111112
+    },
+    "preprocess.grayscale": {
+      "n": 720,
+      "mean": 0.13603319444444445,
+      "p50": 0.12304999999999999,
+      "p95": 0.23373999999999995,
+      "max": 0.4014,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.13603319444444445
+    },
+    "web.preview_jpeg_encode": {
+      "n": 720,
+      "mean": 0.8493966666666667,
+      "p50": 0.818,
+      "p95": 1.0931249999999997,
+      "max": 1.3498,
+      "frames_with_stage": 720,
+      "frames_total": 720,
+      "calls_total": 720,
+      "calls_per_active_frame_mean": 1.0,
+      "mean_ms_per_call": 0.8493966666666667
+    }
+  },
+  "notes": [
+    "All durations are monotonic wall-clock milliseconds in this Python process.",
+    "source_read is HTTP read/blocking time in the background reader; JPEG decode also runs in that reader and is not added to processing_total.",
+    "frame_age is measured from PC-side JPEG decode completion to processing start. Exposure, phone encoding and network transit time are unavailable, so this is not sensor-to-output or glass-to-glass latency.",
+    "detect.aruco_including_refinement is one OpenCV ArucoDetector call. Internal raw detection and subpixel refinement cannot be separated without changing that call; see refinement_ablation for real-frame paired replay.",
+    "reprojection RMSE is image-plane fit error, not true 3D position error."
+  ],
+  "refinement_ablation": null,
+  "clock_probe_ms_per_measurement": 0.000946505
+}
