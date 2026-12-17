@@ -1,0 +1,13 @@
+.venv/
+.pytest_cache/
+__pycache__/
+*.egg-info/
+*.pyc
+logs/*.csv
+reports/
+generated/snapshots/
+generated/test_*.png
+generated/synthetic_smoke.csv
+generated/camera_probe.png
+generated/web_test*
+generated/stereo_calibration.json

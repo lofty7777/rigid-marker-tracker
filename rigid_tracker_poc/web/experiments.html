@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>真实实验工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/experiment.css">
+</head>
+<body>
+  <header>
+    <div><h1>真实实验工作台</h1><p>向导式录制 · 自动分析 · 多试验汇总</p></div>
+    <div class="header-actions"><a href="/">← 实时追踪</a><a href="/stereo">双摄实验台</a><span id="exp-server-state" class="pill neutral">连接中</span></div>
+  </header>
+  <main class="exp-main">
+    <section class="card" id="exp-connection">
+      <h2>1. 打开实验用摄像头</h2>
+      <div id="phone-finder-exp"></div>
+      <div class="exp-source-row">
+        <label>输入方式<select id="exp-source-type"><option value="url">手机网络流</option><option value="device">本机 USB / 虚拟相机</option></select></label>
+        <label class="grow" id="exp-url-wrap">手机完整 URL<input id="exp-url" type="url" placeholder="http://192.168.x.x:8080/video"></label>
+        <label id="exp-device-wrap" class="hidden">相机编号<input id="exp-device" type="number" value="0" min="0"></label>
+        <button id="exp-open" class="primary">打开/重开画面</button>
+        <button id="exp-close">关闭摄像头</button>
+      </div>
+      <div id="exp-camera-info" class="hint">尚未打开</div>
+    </section>
+
+    <div class="exp-layout">
+      <aside class="exp-control">
+        <section class="card">
+          <h2>2. 选择实验</h2>
+          <div class="exp-tabs">
+            <button data-exp="static" class="active">① 静止精度</button>
+            <button data-exp="position">② XYZ 准确度</button>
+            <button data-exp="rotation">③ 旋转角度</button>
+            <button data-exp="distance">④ 距离扫描</button>
+            <button data-exp="occlusion">⑤ 标记遮挡</button>
+            <button data-exp="motion">⑥ 快速运动/滞后</button>
+          </div>
+        </section>
+        <section class="card exp-config">
+          <div id="cfg-static" class="cfg-panel"><h2>静止精度实验</h2><p>目标板固定在约60 cm处，手机/相机和板都不能碰。开始后自动等待锁定，再录60秒。</p><label>标称距离 cm<input id="static-distance" type="number" value="60" min="5"></label><label>记录秒数<input id="static-duration" type="number" value="60" min="5"></label><label>记录前稳定等待秒数<input id="static-settle" type="number" value="2" min="0" step="0.5"></label></div>
+          <div id="cfg-position" class="cfg-panel hidden"><h2>XYZ 位置准确度</h2><div class="two-col"><label>移动轴<select id="pos-axis"><option value="x">X 左右</option><option value="y">Y 上下</option><option value="z">Z 远近</option></select></label><label>方向<select id="pos-direction"><option value="1">正向（右/下/远离）</option><option value="-1">反向（左/上/靠近）</option></select></label></div><label>实际距离 mm（逗号分隔）<input id="pos-levels" value="50,100,150,200"></label><div class="two-col"><label>每个距离重复次数<input id="pos-repeats" type="number" value="5" min="1" max="20"></label><label>初/末真值窗口帧数<input id="pos-window" type="number" value="15" min="3" max="120"></label></div><div class="two-col"><label>初态保持秒数<input id="pos-before" type="number" value="2" min="0.7" step="0.5"></label><label>末态保持秒数<input id="pos-after" type="number" value="3" min="0.7" step="0.5"></label></div><p class="hint">每次试验提示后把板从初态移到该距离并保持到结束。X向右、Y向下、Z远离为正向；反方向自动输入负真值。移动耗时计入日志但不作为真值样本。</p></div>
+          <div id="cfg-rotation" class="cfg-panel hidden"><h2>旋转角度准确度</h2><div class="two-col"><label>旋转轴<select id="rot-axis"><option value="x">Roll / X</option><option value="y">Pitch / Y</option><option value="z" selected>Yaw / Z</option></select></label><label>方向<select id="rot-direction"><option value="1">正向</option><option value="-1">反向</option></select></label></div><label>实际角度 °（逗号分隔）<input id="rot-levels" value="15,30,45"></label><label>参考系<select id="rot-frame"><option value="target">目标自身轴 target（板绕自身轴）</option><option value="camera">相机坐标轴 camera</option></select></label><div class="two-col"><label>每个角度重复次数<input id="rot-repeats" type="number" value="3" min="1" max="20"></label><label>初/末真值窗口帧数<input id="rot-window" type="number" value="15" min="3" max="120"></label></div><div class="two-col"><label>初态保持秒数<input id="rot-before" type="number" value="2" min="0.7" step="0.5"></label><label>末态保持秒数<input id="rot-after" type="number" value="3" min="0.7" step="0.5"></label></div><p class="hint">以初态姿态为参考，按提示绕所选轴旋转到目标角度并回稳。误差由四元数计算。组合三轴旋转的实测真值需要单独的旋转向量输入，本向导先覆盖规范中的单轴表。</p></div>
+          <div id="cfg-distance" class="cfg-panel hidden"><h2>不同距离静止稳定性</h2><label>距离 cm（逗号分隔）<input id="dist-levels" value="35,50,75,100,125,150"></label><div class="two-col"><label>每个距离记录秒数<input id="dist-duration" type="number" value="30" min="5"></label><label>每个距离重复次数<input id="dist-repeats" type="number" value="1" min="1" max="10"></label></div><label>记录前稳定等待秒数<input id="dist-settle" type="number" value="2" min="0" step="0.5"></label><p class="hint">每换一个距离先按提示摆好并保持不动。汇总表列出原始/滤波抖动、RMSE、有效率与测得平均Z。</p></div>
+          <div id="cfg-occlusion" class="cfg-panel hidden"><h2>标记遮挡与恢复</h2><div class="two-col"><label>每个条件记录秒数<input id="occ-duration" type="number" value="10" min="3"></label><label>布置遮挡等待秒数<input id="occ-settle" type="number" value="4" min="1"></label></div><label><input id="occ-include-recovery" type="checkbox" checked> 加入“全部遮挡后重新出现”恢复试验</label><p class="hint">顺序：4个全可见 → 遮ID12剩3个 → 遮ID12/13留相邻10/11 → 遮ID11/12留对角10/13 → 全部遮挡0个。恢复试验会自动提示先全可见、再全遮、再移开。板必须始终固定在原位。</p></div>
+          <div id="cfg-motion" class="cfg-panel hidden"><h2>快速动作与滤波滞后</h2><p>实验自动开启低延迟平滑，同时日志保留原始PnP。按屏幕口令完成快速往返、快速旋转、急停和突然反向。</p><div class="two-col"><label>往返动作每段秒数<input id="motion-leg" type="number" value="4" min="1"></label><label>最大搜索滞后 ms<input id="motion-maxlag" type="number" value="400" min="40" max="2000"></label></div><p class="hint">只有运动速度/角速度足够大且没有有效帧缺口时才估计相位滞后；否则报告“不适用”。这不是玻璃到玻璃延迟。</p></div>
+          <div class="exp-run-buttons"><button id="exp-start" class="primary">开始实验</button><button id="exp-cancel" disabled>终止实验</button><button id="exp-export" disabled>导出汇总 JSON</button></div>
+        </section>
+      </aside>
+
+      <section class="exp-stage">
+        <div class="card">
+          <div class="card-head"><h2>3. 实时画面与实验口令</h2><span id="exp-progress-text">未开始</span></div>
+          <div class="exp-video-wrap"><img id="exp-stream" alt="实验实时画面"><div id="exp-no-video">打开摄像头后显示画面</div></div>
+          <div id="prompt-box" class="prompt-box neutral"><div id="prompt-title">请选择实验并打开摄像头</div><div id="prompt-detail">当前共有 0 条有效姿态</div></div>
+          <div class="progress-track"><div id="exp-progress"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>4. 实验结果汇总</h2><span id="exp-result-count">0 条</span></div>
+          <div class="table-wrap"><table id="exp-results"><thead></thead><tbody><tr><td class="hint">试验完成后结果显示在这里，每次试验的完整报告会保存在 reports/web_experiments。</td></tr></tbody></table></div>
+          <div id="exp-reports" class="report-links"></div>
+        </div>
+      </section>
+    </div>
+    <section class="card"><div class="card-head"><h2>运行日志</h2><button id="exp-clear-log">清空</button></div><pre id="exp-log">实验工作台已就绪。
+</pre></section>
+  </main>
+  <script src="/phone_discovery.js"></script>
+  <script src="/experiment.js"></script>
+</body>
+</html>

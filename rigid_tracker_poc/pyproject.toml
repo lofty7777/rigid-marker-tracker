@@ -1,0 +1,20 @@
+[project]
+name = "rigid-marker-tracker-poc"
+version = "0.1.0"
+description = "Windows single-camera rigid multi-marker 6DoF tracking prototype"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy==1.26.4",
+    "opencv-contrib-python==4.11.0.86",
+    "matplotlib==3.10.1",
+]
+
+[project.optional-dependencies]
+test = ["pytest==8.3.5"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.setuptools.packages.find]
+include = ["rigid_tracker*", "experiment_analysis*"]

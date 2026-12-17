@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>双手机双摄实验台</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/stereo.css"></head>
+<body>
+<header><div><h1>双手机双摄实验台</h1><p>两个 MJPEG 输入 · 联合棋盘标定 · 双路联合位姿 · 三维空间视图</p></div><div class="stereo-links"><a href="/">实时追踪</a><a href="/experiments">单目标实验</a><span id="stereo-server" class="pill neutral">连接中</span></div></header>
+<main class="stereo-main">
+  <section class="card"><h2>1. 打开两部手机</h2><div id="phone-finder-stereo"></div><div class="stereo-open"><label>Camera 1 · 左侧手机 URL<input id="stereo-url1" type="url" placeholder="http://192.168.31.101:8080/video"></label><label>Camera 2 · 右侧手机 URL<input id="stereo-url2" type="url" placeholder="http://192.168.31.102:8080/video"></label><button id="stereo-open-btn" class="primary">打开两路画面</button><button id="stereo-close-btn">关闭</button></div><div id="stereo-camera-info" class="hint">尚未打开</div></section>
+  <div class="stereo-grid">
+    <section class="stereo-left">
+      <div class="stereo-videos"><div class="card"><div class="card-head"><h2>Camera 1 实时处理画面</h2><span id="stereo-cam1-info">未连接</span></div><div class="stereo-video"><img id="stereo-stream1"><div id="stereo-empty1">Camera 1 等待连接</div></div></div><div class="card"><div class="card-head"><h2>Camera 2 实时处理画面</h2><span id="stereo-cam2-info">未连接</span></div><div class="stereo-video"><img id="stereo-stream2"><div id="stereo-empty2">Camera 2 等待连接</div></div></div></div>
+      <section class="card"><div class="card-head"><h2>4. 单路世界坐标一致性</h2><span id="stereo-skew">帧时间差 — ms</span></div><div class="table-wrap"><table id="stereo-results"><thead><tr><th>目标</th><th>Camera1 状态</th><th>Camera1 世界 XYZ mm</th><th>Camera1 姿态 xyzw</th><th>Camera2→世界状态</th><th>Camera2→世界 XYZ mm</th><th>Camera2 世界姿态 xyzw</th><th>Δ位置 mm</th><th>Δ姿态 °</th></tr></thead><tbody></tbody></table></div><p class="hint">世界坐标定义为 Camera 1 光学坐标系。此表分别显示两路独立 PnP，便于检查标定一致性；两路联合结果和三维空间见下方。</p></section>
+    </section>
+    <aside class="stereo-controls">
+      <section class="card"><h2>2. 模式</h2><div class="stereo-modes"><button data-smode="preview">双路预览</button><button data-smode="calibration">双摄棋盘标定</button><button data-smode="tracking">世界坐标追踪</button></div><div id="stereo-saved-cal" class="small-box">尚无 stereocalibration.json</div></section>
+      <section class="card"><h2>双摄联合标定</h2><div class="three-col"><label>列内角点<input id="stereo-cols" type="number" value="9"></label><label>行内角点<input id="stereo-rows" type="number" value="6"></label><label>方格 mm<input id="stereo-square" type="number" value="25" step="0.1"></label></div><div class="cal-indicators"><span id="cal-a" class="pill neutral">Camera1 未找到棋盘</span><span id="cal-b" class="pill neutral">Camera2 未找到棋盘</span></div><div class="status-line"><b id="stereo-pair-count">已采集 0 对</b><span>推荐15–25对</span></div><button id="stereo-capture" class="primary full">两侧都识别时采集一对</button><div class="button-pair"><button id="stereo-reset-cal">清空棋盘对</button><button id="stereo-run-cal">计算并保存标定</button></div><p class="hint">两部手机保持固定。用同一块棋盘同时出现在两路画面；静止时点采集。分别改变距离、位置和倾斜，采集15–25对。保存后相对外参固定，移动任一手机需重标。</p></section>
+      <section class="card"><h2>3. 追踪与世界对比</h2><div class="stereo-targets"><label><input type="radio" name="stargets" value="A" checked> 仅目标1 · IDs 10–13</label><label><input type="radio" name="stargets" value="A+B"> 双目标1＋2</label></div><label class="check-row"><input id="stereo-filter" type="checkbox"> 启用低延迟平滑（Raw仍同时记录）</label><div class="status-line"><span id="stereo-mode-status" class="pill neutral">未启动</span><b id="stereo-fps">— FPS</b></div><div class="record-box"><label>双摄日志标签<input id="stereo-record-label" value="static_stereo"></label><div class="button-pair"><button id="stereo-record-start" class="primary">开始记录双摄CSV</button><button id="stereo-record-stop">停止记录</button></div><div id="stereo-record-info" class="small-box">未记录</div></div></section>
+    </aside>
+  </div>
+  <section class="card spatial-card" id="spatial-lab">
+    <div class="card-head"><div><h2>5. 三维空间与双路联合估计</h2><p class="hint">Camera 1 世界坐标 X右 / Y下 / Z前 · 拖动旋转视角，滚轮缩放，双击复位</p></div><span id="spatial-mode" class="pill neutral">等待追踪</span></div>
+    <div class="spatial-layout">
+      <div class="scene-shell"><canvas id="stereo-scene" aria-label="双摄与标记板三维位置"></canvas><div class="scene-hud"><span><i class="sw c1"></i>Camera 1 估计</span><span><i class="sw c2"></i>Camera 2 估计</span><span><i class="sw fused"></i>联合估计</span><span><i class="sw axis"></i>RGB = X/Y/Z</span></div><div class="scene-tip">拖动旋转 · 滚轮缩放 · 双击复位 · 轨迹放大只影响轨迹显示</div></div>
+      <aside class="spatial-side">
+        <div class="fused-live"><div class="card-head"><h3>联合估计（真实世界坐标）</h3><span id="spatial-fused-status" class="pill neutral">等待两路有效目标</span></div><dl class="pose-values"><dt>XYZ</dt><dd id="spatial-fused-xyz">— mm</dd><dt>四元数 xyzw</dt><dd id="spatial-fused-quat">—</dd><dt>两路联合 RMSE</dt><dd id="spatial-fused-rmse">—</dd></dl></div>
+        <div class="scene-tools"><label>轨迹抖动放大（仅轨迹）<select id="spatial-gain"><option value="1">×1 真实尺度</option><option value="10">×10</option><option value="25" selected>×25</option><option value="50">×50</option><option value="100">×100</option></select></label><button id="spatial-stats-reset">清零静止统计</button></div>
+        <h3>静止精密度对比 <small>Raw 原始输出，不经平滑</small></h3>
+        <div class="table-wrap"><table id="spatial-stats"><thead><tr><th>目标</th><th>来源</th><th>样本</th><th>X σ<br>mm</th><th>Y σ<br>mm</th><th>Z σ<br>mm</th><th>合成抖动<br>mm</th><th>姿态 RMS<br>°</th></tr></thead><tbody></tbody></table></div>
+        <div id="spatial-improvement" class="small-box">板子静止后清零统计，保持 10–30 秒再比较。</div>
+        <p class="hint">合成抖动 = √(σX²+σY²+σZ²)，越小越稳定。这里衡量静止精密度，不是相对尺子的绝对准确度；重投影像素误差也不能直接当作三维毫米误差。</p>
+      </aside>
+    </div>
+  </section>
+  <section class="card"><div class="card-head"><h2>日志</h2><button id="stereo-clear-log">清空</button></div><pre id="stereo-log">双摄实验台已就绪。
+</pre></section>
+</main><script src="/phone_discovery.js"></script><script src="/stereo.js"></script></body></html>

@@ -1,0 +1,13 @@
+{
+  "name": "demo_rigid_board",
+  "dictionary": "DICT_APRILTAG_36h11",
+  "marker_size_m": 0.04,
+  "min_visible_markers": 2,
+  "max_reproj_error_px": 4.0,
+  "markers": [
+    {"id": 10, "x_m": -0.045, "y_m": -0.045, "z_m": 0.0, "roll_deg": 0.0, "pitch_deg": 0.0, "yaw_deg": 0.0},
+    {"id": 11, "x_m":  0.045, "y_m": -0.045, "z_m": 0.0, "roll_deg": 0.0, "pitch_deg": 0.0, "yaw_deg": 0.0},
+    {"id": 12, "x_m": -0.045, "y_m":  0.045, "z_m": 0.0, "roll_deg": 0.0, "pitch_deg": 0.0, "yaw_deg": 0.0},
+    {"id": 13, "x_m":  0.045, "y_m":  0.045, "z_m": 0.0, "roll_deg": 0.0, "pitch_deg": 0.0, "yaw_deg": 0.0}
+  ]
+}

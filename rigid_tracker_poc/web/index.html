@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>视觉刚体追踪控制台</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>视觉刚体追踪控制台</h1>
+      <p>单相机 · 多标记联合 PnP · Windows 本机运行</p>
+    </div>
+    <div class="header-actions"><a href="/stereo" style="color:#b8e2ff;text-decoration:none;font-size:14px">双摄实验台 →</a><a href="/experiments" style="color:#b8e2ff;text-decoration:none;font-size:14px">真实实验工作台 →</a><div id="server-state" class="pill neutral">连接中</div></div>
+  </header>
+
+  <main>
+    <section class="card source-card">
+      <h2>1. 选择摄像头画面</h2>
+      <div id="phone-finder-main"></div>
+      <div class="source-grid">
+        <label>输入方式
+          <select id="source-type">
+            <option value="url">手机网络流</option>
+            <option value="device">本机 USB / 虚拟相机</option>
+          </select>
+        </label>
+        <label id="url-field" class="wide">手机屏幕显示的完整地址
+          <input id="source-url" type="url" placeholder="http://192.168.x.x:8080/video" autocomplete="off">
+        </label>
+        <label id="device-field" class="hidden">DirectShow 相机编号
+          <input id="camera-index" type="number" min="0" max="20" value="0">
+        </label>
+        <label>宽度
+          <input id="source-width" type="number" value="1280" min="320" max="4096">
+        </label>
+        <label>高度
+          <input id="source-height" type="number" value="720" min="240" max="2160">
+        </label>
+        <label>FPS
+          <input id="source-fps" type="number" value="30" min="1" max="120">
+        </label>
+        <div class="source-actions wide">
+          <button id="btn-open" class="primary">打开画面</button>
+          <button id="btn-close" disabled>关闭摄像头</button>
+          <span class="hint">手机需打开 Marker Phone Camera 并保持前台；宽度/高度/FPS 用于本机相机。</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="card video-card">
+        <div class="card-head">
+          <h2>实时过程画面</h2>
+          <span id="camera-info">尚未打开</span>
+        </div>
+        <div class="video-wrap">
+          <img id="video-stream" alt="实时相机画面">
+          <div id="video-placeholder">打开摄像头后，处理后的画面会显示在这里</div>
+        </div>
+        <div class="under-video">
+          <button id="btn-snapshot" disabled>保存当前画面</button>
+          <span id="error-line" class="error-line"></span>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="card">
+          <h2>2. 选择处理模式</h2>
+          <div class="mode-buttons">
+            <button class="mode" data-mode="preview" disabled>实时预览</button>
+            <button class="mode" data-mode="calibration" disabled>棋盘标定</button>
+            <button class="mode" data-mode="tracking" disabled>开始追踪</button>
+          </div>
+          <div id="cal-saved" class="small-box">内参文件：未生成</div>
+        </section>
+
+        <section class="card">
+          <h2>棋盘标定</h2>
+          <div class="mini-grid">
+            <label>列内角点<input id="cal-cols" type="number" min="3" max="20" value="9"></label>
+            <label>行内角点<input id="cal-rows" type="number" min="3" max="20" value="6"></label>
+            <label>方格 mm<input id="cal-square" type="number" min="2" max="200" step="0.1" value="25"></label>
+          </div>
+          <div class="status-line"><span id="cal-found" class="pill neutral">未开始</span><b id="cal-count">已采集 0 帧</b></div>
+          <div class="button-row">
+            <button id="btn-cal-capture" class="primary" disabled>采集当前帧</button>
+            <button id="btn-cal-reset" disabled>清空样本</button>
+          </div>
+          <button id="btn-cal-run" class="wide-button" disabled>计算并保存内参</button>
+          <p class="hint">绿色角点出现后采集；移动棋盘覆盖中心、四角、远近和不同倾斜。至少 8 帧，推荐 20–30 帧。</p>
+        </section>
+
+        <section class="card">
+          <h2>3. 实时追踪与记录</h2>
+          <div class="target-choice"><span>追踪目标</span><label><input type="radio" name="targets" value="A" checked> 目标 1（10–13）</label><label><input type="radio" name="targets" value="A+B"> 双目标 1＋2（10–13，20–23）</label></div>
+          <label class="check-row" title="默认关闭以获得最低显示延迟；开启后使用较快权重并产生少量滞后"><input id="filter-enabled" type="checkbox"> 启用低延迟平滑（会增加少量滞后）</label>
+          <div class="status-line"><span id="tracking-state" class="pill neutral">未追踪</span><b id="visible-info">-</b></div>
+          <dl class="pose-values">
+            <dt>X mm</dt><dd id="pose-x">-</dd><dt>Y mm</dt><dd id="pose-y">-</dd><dt>Z mm</dt><dd id="pose-z">-</dd>
+            <dt>四元数</dt><dd id="pose-q">-</dd>
+            <dt>Roll / Pitch / Yaw</dt><dd id="pose-rpy">-</dd>
+            <dt>重投影 RMSE</dt><dd id="pose-error">-</dd>
+            <dt>联合刚体</dt><dd id="pose-body">-</dd>
+          </dl>
+          <div id="target-b-block" class="target-b-block hidden"><h3>目标 2 · IDs 20–23</h3>
+            <dl class="pose-values pose-b">
+              <dt>X mm</dt><dd id="b-pose-x">-</dd><dt>Y mm</dt><dd id="b-pose-y">-</dd><dt>Z mm</dt><dd id="b-pose-z">-</dd>
+              <dt>四元数</dt><dd id="b-pose-q">-</dd><dt>Roll / Pitch / Yaw</dt><dd id="b-pose-rpy">-</dd>
+              <dt>重投影 RMSE</dt><dd id="b-pose-error">-</dd><dt>联合刚体</dt><dd id="b-pose-body">-</dd>
+            </dl>
+          </div>
+          <div class="record-box">
+            <label>记录标签<input id="record-label" value="static"></label>
+            <div class="button-row">
+              <button id="btn-record-start" class="primary" disabled>开始记录 CSV</button>
+              <button id="btn-record-stop" disabled>停止记录</button>
+            </div>
+            <div id="record-info" class="small-box">未记录</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="card log-card">
+      <div class="card-head"><h2>操作记录</h2><button id="btn-clear-log">清空</button></div>
+      <pre id="log">网页控制台已就绪。
+</pre>
+    </section>
+  </main>
+  <script src="/phone_discovery.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
