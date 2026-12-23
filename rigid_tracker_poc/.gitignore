@@ -11,3 +11,13 @@ generated/synthetic_smoke.csv
 generated/camera_probe.png
 generated/web_test*
 generated/stereo_calibration.json
+
+# Local camera captures and one-off generated previews
+generated/dual_target_input.jpg
+generated/phone_*.jpg
+generated/stereo_*_ui.png
+generated/stereo_ui_preview.png
+generated/ui_phone_*.png
+generated/validation_preview.*
+generated/web_ui_preview.png
+generated/synthetic_validation.json

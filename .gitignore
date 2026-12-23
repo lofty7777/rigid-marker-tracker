@@ -1,0 +1,6 @@
+# Local build environment and downloaded third-party research snapshots
+/.android_build/
+/research_sources/
+/vts_src/
+/vts.zip
+/github_repo.json
